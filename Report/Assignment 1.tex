@@ -1,0 +1,129 @@
+\documentclass{article}
+
+\title{CSC3066: Investigation of an Artificial Neural Network}
+\author{Conor Brolly \\ 40400295}
+
+\date{}
+
+\usepackage[margin=0.8in]{geometry}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\usepackage{graphicx}
+
+\begin{document}
+
+\maketitle
+
+In this report we describe a Neural Network based approach to a binary classification problem. We evaluate its  performance and investigate how changing a hyperparameter (the learning rate $\alpha$) can affect the convergence rate and final accuracy.
+
+
+
+
+\section{Data}
+The data we have access to is made of $1000$ labeled points in a German-Credit database, where the labels which we aim to predict are 'good credit risk' and 'bad credit risk'. Data points each have $24$ features.
+\\
+
+The first step we take is to normalise this data. We apply the formula:
+\begin{equation}
+X_{norm} = \frac{X_{raw} - \mu}{\sigma}
+\end{equation}
+
+where $X_{norm}$ is the normalised feature, $\mu$ is the mean for that feature and $\sigma$ is the feature's standard deviation. The normalised features will all have a mean of $0$ and a standard deviation of $1$, which aids in training the data.
+\\
+
+It is also important to note the class-split in this data. The dataset contains 300 'good credits' and 700 'bad credits'. This will affect the training of our data, but most importantly will affect the evaluation of the system. Knowing this, a system which predicts randomly from this distribution - or one which predicts 'bad credit' for every feature - will have an accuracy of $70$\%. This is important to note, as this is the baseline from which we will analyse the effectiveness of our model. Ideally, our model will have an accuracy higher than this.
+
+
+
+
+
+\section{Model Architecture} \label{sec:Architecture}
+The model we apply is an Artificial Neural network, with $24$ input nodes, $1$ hidden layer and $1$ output node, with a sigmoid activation function applied on all layers. We train the model using backpropagation and gradient descent to minimise the training loss - which is the binary-cross entropy loss (or log loss) function.
+\\
+
+After some investigation into the hyperparameters of the system, we use the following values:
+\begin{itemize}
+\item \textit{Training Epochs:} \textbf{250}
+\item \textit{Batch Size:} \textbf{25}
+\item \textit{Number of Hidden Neurons:} \textbf{16}
+\end{itemize}
+
+The investigation used the naive assumption that model parameters were independent in order to approximate the optimal values for each one. While this is not the case, this will result in parameter choices which give good, if not optimal, results.
+
+Additionally, we will use a learning rate $\alpha$ of $0.1$. We will investigate this in more detail in section \ref{sec:parameter}.
+
+
+
+
+\section{Evaluation}
+To gain some insight into the training and performance of the model we plot the training loss and test-set accuracy against the number of training epochs, seen in figure \ref{fig:plotTestTrain}:
+\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=120mm]{TestAccTrainLoss.png}
+\caption{The test accuracy and training loss of an Artificial Neural Network against training time, in number of epochs.}
+\label{fig:plotTestTrain}
+\end{figure}
+
+
+It is clear that our model learned from this data, as we can see the training loss slowly decrease over time. It appears from figure \ref{fig:plotTestTrain} that the loss is still decreasing at the end of the $250$ epochs, but analysis of the hyperparameters, described in section \ref{sec:Architecture}, tells us that the $250$ epoch limit results in maximum performance. 
+
+While the loss curve trends smoothly downward (as this is what we optimise for), the test-set accuracy is more sporadic, although it clearly increases. This increase suggests that our model is able to generalise to unseen data, which we can quantify.
+
+The final accuracy of the model on the training set was $85.5$\%, and its accuracy on the test set was $80.0$\%. This difference suggests that the model was at least slightly overfit to the training data, however the final test-accuracy is higher than $70$\%, which means our model is able to classify unseen data better than chance.
+\\
+
+\subsection{Potential Drawbacks}
+When evaluating our model we must consider the distribution of the data we have access to. With $70$\% of the data labelled as 'bad credit', we compare our final accuracy of $80$\% and can conclude that our model is not a particularly strong classifier.
+
+The issue here may be that the architecture of a Neural Network performs poorly with small datasets - they are prone to overfitting (which we can see with our testing and training accuracies) and react to noisy data. 
+
+For this dataset, another model, such as a Support Vector Machine may be more suitable.
+
+
+
+
+
+\section{Hyperparameter Investigation}\label{sec:parameter}
+Suggested values for the hyperparameters of the system were presented in section \ref{sec:Architecture}. In this section, we investigate the learning rate $\alpha$ in more detail. We can plot the test-accuracy curve for a range of values and compare the performance during training.
+\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=120mm]{AlphaVals.png}
+\caption{The test-accuracy curve for a range of learning rates over $600$ epochs of training.}
+\label{fig:alphaVals}
+\end{figure}
+
+Figure \ref{fig:alphaVals} shows the curve for values $\alpha = 0.05, 0.1, 0.5 \textit{ and } 1.0$:
+\\
+
+ While these curves are highly dependent on the small test-set, they can give us useful information about the most optimal $\alpha$ value. While the red ($\alpha = 1$) and green ($\alpha = 0.5$) lines have a sharp peak, they are very unstable, with the red line dropping and rising again and the green line dropping slowly.
+
+These lines correspond to models with a learning rate which is too large - they improve quickly yet do not settle to a stable minimum loss. We then discard these values as options for $\alpha$.
+\\
+
+This leaves two curves to analyse: the orange ($\alpha = 0.1$) and blue ($\alpha = 0.05$) curves. Our analysis so far has been based on the orange curve, with $\alpha$ value $0.1$, which we can see reaches a maximum accuracy around our $250$ epoch limit, and then decreases gradually in accuracy as the model begins to overfit. 
+
+The blue curve, with $\alpha = 0.05$ takes much longer to begin improving - possibly due to 'sigmoid saturation' made worse by the slow learning rate. It is more stable than the other curves, with fewer and smaller rapid increases. At the end of the $600$ epoch period, it has the highest test-accuracy, and is more accurate than the orange curve at its highest.
+\\
+
+To choose an optimal value for the learning rate out of these options we must consider a tradeoff betweeen training time and final accuracy. The $\alpha$ value of 0.05 corresponds to a considerably longer training time, but gives a more reliable result, whereas the value of $0.1$ trains much faster, but is less accurate and stable.  
+
+For a small model such as this one with a single hidden layer the training time is minimal, even for the smallest learning rates, so optimising for final accuracy over training time is possible. For this reason, the learning rate of $\alpha = 0.05$ would be better for our model.
+
+
+
+
+\section{Conclusion}
+We have produced a simple model which is able to perform well on training data, however struggles to improve considerably on chance when classifying unseen data.
+
+We have seen that we can improve performance with more thorough analysis of the hyperparameters of the system, although some of the shortcomings of the model may be due to the choice of architecture.
+
+For this classification problem, it is possible that a different approach, such as a Support Vector Machine, would be more suited. With more training data, or careful feature selection, it is possible that our approach could produce a very accurate classifier.
+
+
+\end{document}
